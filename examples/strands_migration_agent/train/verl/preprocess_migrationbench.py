@@ -44,6 +44,12 @@ def fetch_metadata(s3, bucket: str, key: str) -> dict | None:
         raise
 
 
+def split_prefix(s3_prefix: str, split: str) -> str:
+    """Key prefix of one split's repo folders: ``tars/<split>/`` under ``s3_prefix`` (empty: the bucket root)."""
+    root = s3_prefix.strip("/")
+    return f"{root}/tars/{split}/" if root else f"tars/{split}/"
+
+
 def build_split(
     s3,
     bucket: str,
@@ -85,6 +91,12 @@ def build_split(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--s3-bucket-name", required=True, help="Bucket the agent's preprocess.py uploaded to")
+    parser.add_argument(
+        "--s3-prefix",
+        default="",
+        help="Key prefix the data is under in the bucket (e.g. migrationbench when preprocess.py ran with "
+        "--s3-bucket-name <bucket>/migrationbench); default: the bucket root",
+    )
     parser.add_argument("--output-dir", default=os.path.dirname(os.path.abspath(__file__)))
     parser.add_argument(
         "--require-maximal-migration", action="store_true", help="Require dependencies at their latest Java 17 versions"
@@ -100,10 +112,11 @@ def main():
     s3 = boto3.client("s3")
     os.makedirs(args.output_dir, exist_ok=True)
 
-    for prefix, require_tests, out_name in [
-        ("tars/train/", True, "migrationbench_agent_train.parquet"),
-        ("tars/test/", False, "migrationbench_agent_test.parquet"),
+    for split, require_tests, out_name in [
+        ("train", True, "migrationbench_agent_train.parquet"),
+        ("test", False, "migrationbench_agent_test.parquet"),
     ]:
+        prefix = split_prefix(args.s3_prefix, split)
         rows, skipped = build_split(
             s3,
             args.s3_bucket_name,

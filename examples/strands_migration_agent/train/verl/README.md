@@ -32,6 +32,9 @@ uv run python examples/strands_migration_agent/train/verl/preprocess_migrationbe
 Training excludes repositories without tests; validation includes every prepared
 test repository.
 
+If the data is under a prefix of the bucket (`preprocess.py --s3-bucket-name <data-bucket>/<prefix>`),
+pass `--s3-bucket-name <data-bucket> --s3-prefix <prefix>` here.
+
 ## Train
 
 Deploy the agent using its [deployment instructions](../../README.md#deploy-to-agentcore).
